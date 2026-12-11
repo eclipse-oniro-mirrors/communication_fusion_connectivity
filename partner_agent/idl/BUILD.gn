@@ -44,7 +44,7 @@ idl_gen_interface("partner_device_agent") {
 
   # 编译so时增加sanitize
   # CFI
-  # branch_protector_ret = "pac_ret"  # Enable PAC CFI
+  branch_protector_ret = "pac_ret"  # Enable PAC CFI
   sanitize = {
     cfi = true  # Enable/disable control flow integrity detection
     boundary_sanitize = true  # Enable boundary san detection

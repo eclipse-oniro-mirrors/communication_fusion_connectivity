@@ -49,6 +49,7 @@ idl_gen_interface("fusion_ranging") {
     "ipc:ipc_core",
   ]
 
+  branch_protector_ret = "pac_ret"  # Enable PAC CFI
   sanitize = {
    cfi = true
    boundary_sanitize = true
