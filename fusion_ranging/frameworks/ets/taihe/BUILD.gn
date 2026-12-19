@@ -29,6 +29,7 @@ taihe_generated_file_path = "$taihe_file_path/out/communication/fusion_connectiv
 
 ohos_taihe("run_taihe") {
   taihe_generated_file_path = "${taihe_generated_file_path}"
+  use_ats = true
   deps = [ ":fusion_ranging_taihe" ]
   outputs = [
     "$taihe_generated_file_path/src/ohos.FusionConnectivity.ranging.ani.cpp",
@@ -112,7 +113,7 @@ config("fusion_ranging_taihe_config") {
 
 generate_static_abc("fusionConnectivityRanging_abc") {
   base_url = "${taihe_generated_file_path}"
-  files = [ "${taihe_generated_file_path}/@ohos.FusionConnectivity.ranging.ets" ]
+  files = [ "${taihe_generated_file_path}/@ohos.FusionConnectivity.ranging.ats" ]
   is_boot_abc = "True"
   device_dst_file = "/system/framework/fusionConnectivityRanging_abc.abc"
   dependencies = [ ":run_taihe" ]
