@@ -86,6 +86,7 @@ taihe_shared_library("FusionConnectivityRanging_taihe_native") {
     "-Wl,--as-needed",
     "-Wl,--gc-sections",
   ]
+  branch_protector_ret = "pac_ret"  # Enable PAC CFI
   sanitize = {
     cfi = true
     boundary_sanitize = true
