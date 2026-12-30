@@ -105,6 +105,24 @@ PartnerDeviceAgentServer::PartnerDeviceAgentServer() : SystemAbility(PARTNER_DEV
 std::mutex PartnerDeviceAgentServer::instanceMutex_;
 sptr<PartnerDeviceAgentServer> PartnerDeviceAgentServer::instance_;
 
+std::shared_ptr<FusionConnectivityLoadUtils> PartnerDeviceAgentServer::GetPartnerAgentExtensionServiceHandler()
+{
+    {
+        std::lock_guard<std::mutex> lock(extensionHandlerMutex_);
+        if (partnerAgentExtensionHandler_ != nullptr && partnerAgentExtensionHandler_->IsValid()) {
+            return partnerAgentExtensionHandler_;
+        }
+    }
+    // 锁外加载动态库，避免首次 dlopen 阻塞其他线程
+    auto newHandler = std::make_shared<FusionConnectivityLoadUtils>(PARTNER_AGENT_EXTENSION_SERVICE_MODULE_NAME);
+    std::lock_guard<std::mutex> lock(extensionHandlerMutex_);
+    if (partnerAgentExtensionHandler_ == nullptr || !partnerAgentExtensionHandler_->IsValid()) {
+        partnerAgentExtensionHandler_ = newHandler;
+        HILOGI("partnerAgentExtensionHandler_ created");
+    }
+    return partnerAgentExtensionHandler_;
+}
+
 sptr<PartnerDeviceAgentServer> PartnerDeviceAgentServer::GetInstance()
 {
     std::lock_guard<std::mutex> lock(instanceMutex_);
@@ -447,13 +465,9 @@ int32_t PartnerDeviceAgentServer::OnIdle(const SystemAbilityOnDemandReason& idle
 
 int32_t PartnerDeviceAgentServer::ConnectExtensionService(const std::string &bundleName, const std::string &abilityName)
 {
-    std::string path_ = PARTNER_AGENT_EXTENSION_SERVICE_MODULE_NAME;
-    if (partnerAgentExtensionHandler_ == nullptr) {
-        partnerAgentExtensionHandler_ =
-            std::make_shared<FusionConnectivityLoadUtils>(PARTNER_AGENT_EXTENSION_SERVICE_MODULE_NAME);
-    }
     // 一个partnerAgentSA可以拉起多个extension
-    CONNECT connect = reinterpret_cast<CONNECT>(partnerAgentExtensionHandler_->GetProxyFunc("Connect"));
+    auto handler = GetPartnerAgentExtensionServiceHandler();
+    CONNECT connect = reinterpret_cast<CONNECT>(handler->GetProxyFunc("Connect"));
     if (connect == nullptr) {
         HILOGW("GetProxyFunc Connect init failed.");
         return -1;
@@ -467,16 +481,10 @@ int32_t PartnerDeviceAgentServer::OnDestroyWithReasonExtensionService(
     const std::string &bundleName, const std::string &abilityName,
     const PartnerDeviceAddress &deviceAddress, int destroyReason)
 {
-    std::string path_ = PARTNER_AGENT_EXTENSION_SERVICE_MODULE_NAME;
-    partnerAgentExtensionHandler_ =
-        std::make_shared<FusionConnectivityLoadUtils>(PARTNER_AGENT_EXTENSION_SERVICE_MODULE_NAME);
-    if (partnerAgentExtensionHandler_ == nullptr) {
-        HILOGW("notificationExtensionHandle init failed.");
-        return -1;
-    }
     // 一个partnerAgentSA可以拉起多个extension
+    auto handler = GetPartnerAgentExtensionServiceHandler();
     ONDESTROYWITHREASON OnDestroyWithReason =
-        reinterpret_cast<ONDESTROYWITHREASON>(partnerAgentExtensionHandler_->GetProxyFunc("OnDestroyWithReason"));
+        reinterpret_cast<ONDESTROYWITHREASON>(handler->GetProxyFunc("OnDestroyWithReason"));
     if (OnDestroyWithReason == nullptr) {
         HILOGW("GetProxyFunc OnDestroyWithReason init failed.");
         return -1;
@@ -490,14 +498,10 @@ int32_t PartnerDeviceAgentServer::OnDestroyWithReasonExtensionService(
 bool PartnerDeviceAgentServer::CheckPartnerAgentExtensionAbilityExtensionService(const std::string &bundleName,
     const std::string &abilityName)
 {
-    std::string path_ = PARTNER_AGENT_EXTENSION_SERVICE_MODULE_NAME;
-    if (partnerAgentExtensionHandler_ == nullptr) {
-        partnerAgentExtensionHandler_ =
-            std::make_shared<FusionConnectivityLoadUtils>(PARTNER_AGENT_EXTENSION_SERVICE_MODULE_NAME);
-    }
     // 一个partnerAgentSA可以拉起多个extension
+    auto handler = GetPartnerAgentExtensionServiceHandler();
     CHECKPARTNERAGENTEXTENSIONABILITY checkPartnerAgentExtensionAbility =
-        reinterpret_cast<CHECKPARTNERAGENTEXTENSIONABILITY>(partnerAgentExtensionHandler_->
+        reinterpret_cast<CHECKPARTNERAGENTEXTENSIONABILITY>(handler->
         GetProxyFunc("CheckPartnerAgentExtensionAbility"));
     if (checkPartnerAgentExtensionAbility == nullptr) {
         HILOGW("GetProxyFunc checkPartnerAgentExtensionAbility init failed.");
@@ -511,16 +515,10 @@ bool PartnerDeviceAgentServer::CheckPartnerAgentExtensionAbilityExtensionService
 int32_t PartnerDeviceAgentServer::OnDeviceDiscoveredExtensionService(const std::string &bundleName,
     const std::string &abilityName, PartnerDeviceAddress &deviceAddress, BusinessCapability &businessCapability)
 {
-    std::string path_ = PARTNER_AGENT_EXTENSION_SERVICE_MODULE_NAME;
-    partnerAgentExtensionHandler_ =
-        std::make_shared<FusionConnectivityLoadUtils>(PARTNER_AGENT_EXTENSION_SERVICE_MODULE_NAME);
-    if (partnerAgentExtensionHandler_ == nullptr) {
-        HILOGW("notificationExtensionHandle init failed.");
-        return -1;
-    }
     // 一个partnerAgentSA可以拉起多个extension
+    auto handler = GetPartnerAgentExtensionServiceHandler();
     ONDEVICEDISCOVERED onDeviceDiscovered =
-        reinterpret_cast<ONDEVICEDISCOVERED>(partnerAgentExtensionHandler_->GetProxyFunc("OnDeviceDiscovered"));
+        reinterpret_cast<ONDEVICEDISCOVERED>(handler->GetProxyFunc("OnDeviceDiscovered"));
     if (onDeviceDiscovered == nullptr) {
         HILOGW("GetProxyFunc onDeviceDiscovered init failed.");
         return -1;

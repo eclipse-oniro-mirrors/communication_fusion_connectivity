@@ -75,6 +75,7 @@ private:
     void AttemptUnloadPartnerAgent();
     int ChangeDeviceControlState(const PartnerDeviceAddress &addr, bool isEnabled);
     NotificationType GetNotificationType(const BusinessCapability &businessCapability);
+    std::shared_ptr<FusionConnectivityLoadUtils> GetPartnerAgentExtensionServiceHandler();
 
     std::map<int, PermissionItem> permissionsMap_ {};
 
@@ -82,6 +83,7 @@ private:
     static sptr<PartnerDeviceAgentServer> instance_;
 
     std::atomic<bool> partnerAgentExtensionLoaded_ = false;
+    std::mutex extensionHandlerMutex_;
     std::shared_ptr<FusionConnectivityLoadUtils> partnerAgentExtensionHandler_;
     PartnerDeviceMap partnerDeviceMap_;
 

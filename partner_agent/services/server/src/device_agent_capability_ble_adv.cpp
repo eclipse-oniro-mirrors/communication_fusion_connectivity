@@ -194,6 +194,7 @@ void DeviceAgentCapabilityBleAdv::HandleScanTimeout()
 
     if (timeoutCount_.load() >= timeoutCountMax_) {
         HILOGI("timeoutCount >= timeoutCountMax_, it's can't start ble scan");
+        std::lock_guard<std::mutex> lock(timerMutex_);
         powerInhibitTimer_ = nullptr;
         return;
     }

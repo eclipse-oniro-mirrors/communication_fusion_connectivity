@@ -92,7 +92,7 @@ private:
     sptr<RemoteDeathRecipient> deathRecipient_ = nullptr;
     PartnerDeviceAddress deviceAddress_;
     std::atomic<int32_t> notificationId_ {0};
-    NotificationType notificationType_ = NotificationType::MEDIA_AND_TELEPHONY_CONTROL;
+    std::atomic<NotificationType> notificationType_ { NotificationType::MEDIA_AND_TELEPHONY_CONTROL };
     std::function<void(const ExtensionSubscriberInfo& subscriberInfo)> onDisconnected_;
 };
 }
