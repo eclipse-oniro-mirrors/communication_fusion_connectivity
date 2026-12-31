@@ -154,7 +154,7 @@ void ExtensionServiceConnection::NotifyOnDestroyWithReason(const int32_t reason,
 void ExtensionServiceConnection::SetNotificationType(const NotificationType& notificationType)
 {
     HILOGI("notificationType %{public}d", static_cast<uint8_t>(notificationType));
-    notificationType_ = notificationType;
+    notificationType_.store(notificationType);
 }
 
 void ExtensionServiceConnection::OnAbilityConnectDone(
@@ -165,7 +165,7 @@ void ExtensionServiceConnection::OnAbilityConnectDone(
     state_ = ExtensionServiceConnectionState::CONNECTED;
     int32_t notificationId = 0;
     ExtensionServiceConnectionNotifier::GetInstance().SendNotification(subscriberInfo_,
-        notificationType_, deviceAddress_.GetAddress(), notificationId);
+        notificationType_.load(), deviceAddress_.GetAddress(), notificationId);
     SetNotificationId(notificationId);
     remoteObject_ = remoteObject;
     remoteObject->AddDeathRecipient(deathRecipient_);
